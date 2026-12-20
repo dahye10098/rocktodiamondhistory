@@ -6,6 +6,8 @@
   <title>모난돌 프로젝트</title>
   <!-- 엑셀(.xlsx, .xls) 파일 직접 파싱용 SheetJS -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- 한글(.hwpx) 파일 압축 해제 및 XML 파싱용 JSZip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -16,6 +18,8 @@
       --muted: #667085;
       --primary: #3b5bdb;
       --primary-hover: #2f49b5;
+      --accent: #0ca678;
+      --accent-hover: #099268;
       --danger: #d94848;
       --highlight: #ffe066;
       --radius: 14px;
@@ -95,14 +99,17 @@
       z-index: 20;
     }
     .header-inner {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 16px 20px;
+      padding: 14px 20px 0;
+    }
+    .header-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      padding-bottom: 12px;
     }
     .brand h1 {
       margin: 0;
@@ -120,8 +127,41 @@
       gap: 8px;
     }
 
+    /* 상단 메인 섹션 전환 탭 */
+    .section-nav {
+      display: flex;
+      gap: 6px;
+      border-top: 1px solid #f0f2f5;
+      padding-top: 8px;
+    }
+    .section-tab {
+      border: none;
+      background: transparent;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      border-radius: 10px 10px 0 0;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    .section-tab:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .section-tab.active-golden {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #f5f7ff;
+    }
+    .section-tab.active-haengbal {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: #f2fbf7;
+    }
+
     main {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 20px;
     }
@@ -146,6 +186,12 @@
       color: #fff;
     }
     .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
     .btn-danger {
       color: var(--danger);
       border-color: #f3c4c4;
@@ -159,7 +205,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       align-items: center;
     }
     .search-box {
@@ -288,6 +334,124 @@
       border-radius: 3px;
     }
 
+    /* 행발 섹션 전용 */
+    .hb-upload-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .hb-upload-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .drop-zone {
+      border: 2px dashed #b8c2d1;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: #ebfbee;
+    }
+    .drop-zone strong {
+      display: block;
+      font-size: 14.5px;
+      margin-bottom: 4px;
+    }
+    .drop-zone span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .hb-year-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .hb-year-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: 0.12s ease;
+      text-align: left;
+    }
+    .hb-year-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .hb-year-card.active {
+      border-color: var(--accent);
+      background: #ebfbee;
+    }
+    .hb-year-card .y-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .hb-year-card .y-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .hb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hb-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .hb-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .hb-card-title {
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hb-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e6fcf5;
+      color: #087f5b;
+    }
+    .hb-text {
+      font-size: 13.5px;
+      white-space: pre-wrap;
+      line-height: 1.65;
+      color: #2b303a;
+    }
+    .hb-actions {
+      display: flex;
+      gap: 6px;
+    }
+
     .empty-state {
       text-align: center;
       padding: 50px 20px;
@@ -312,7 +476,7 @@
     .modal {
       background: var(--surface);
       width: 100%;
-      max-width: 840px;
+      max-width: 960px;
       max-height: 90vh;
       border-radius: 18px;
       display: flex;
@@ -413,6 +577,12 @@
       white-space: nowrap;
     }
     tr:last-child td { border-bottom: none; }
+    .log-textarea {
+      min-height: 58px;
+      line-height: 1.5;
+      font-size: 13px;
+      resize: vertical;
+    }
 
     .paste-box {
       background: var(--surface-2);
@@ -449,6 +619,8 @@
       color: var(--primary);
       font-weight: 600;
     }
+    .status-msg.accent { color: var(--accent); }
+    .status-msg.error { color: var(--danger); }
     .hidden { display: none !important; }
 
     @media (max-width: 640px) {
@@ -471,36 +643,96 @@
     </div>
   </div>
 
-  <!-- 메인 앱 -->
+  <!-- 메인 헤더 -->
   <header>
     <div class="header-inner">
-      <div class="brand">
-        <h1>모난돌 프로젝트</h1>
-        <p class="subtitle">이중에 비슷한 애 한 명쯤은 있겠지</p>
+      <div class="header-top">
+        <div class="brand">
+          <h1>모난돌 프로젝트</h1>
+          <p class="subtitle">이중에 비슷한 애 한 명쯤은 있겠지</p>
+        </div>
+        <div class="header-actions">
+          <button id="exportJsonBtn">백업(JSON)</button>
+          <button id="importJsonBtn">복원(JSON)</button>
+          <input type="file" id="importJsonFile" accept=".json" class="hidden" />
+          <button id="settingsBtn">설정 / 시트연동</button>
+          <button id="lockNowBtn">잠그기</button>
+        </div>
       </div>
-      <div class="header-actions">
-        <button class="btn-primary" id="addStudentBtn">+ 새 기록 추가</button>
-        <button id="exportJsonBtn">백업(JSON)</button>
-        <button id="importJsonBtn">복원(JSON)</button>
-        <input type="file" id="importJsonFile" accept=".json" class="hidden" />
-        <button id="settingsBtn">설정 / 시트연동</button>
-        <button id="lockNowBtn">잠그기</button>
-      </div>
+
+      <!-- 섹션 분리 탭 -->
+      <nav class="section-nav">
+        <button type="button" class="section-tab active-golden" id="navGoldenBtn">금쪽이 기록</button>
+        <button type="button" class="section-tab" id="navHaengbalBtn">행발 아카이브 (전체 학생)</button>
+      </nav>
     </div>
   </header>
 
   <main>
-    <div class="toolbar">
-      <div class="search-box">
-        <input type="text" id="searchInput" placeholder="전체 검색 (진단명, IQ, 행동 태그, 가정환경, 누가기록, 지도방법)..." />
+    <!-- 섹션 1: 금쪽이 기록 -->
+    <section id="goldenSection">
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="금쪽이 전체 검색 (진단명, IQ, 행동 태그, 가정환경, 누가기록, 지도방법)..." />
+        </div>
+        <button class="btn-primary" id="addStudentBtn">+ 새 금쪽이 추가</button>
       </div>
-      <div class="year-filters" id="yearFilters"></div>
-    </div>
+      <div class="year-filters" id="yearFilters" style="margin-bottom:18px;"></div>
+      <div id="contentArea"></div>
+    </section>
 
-    <div id="contentArea"></div>
+    <!-- 섹션 2: 행발 아카이브 -->
+    <section id="haengbalSection" class="hidden">
+      <div class="hb-upload-panel">
+        <div class="hb-upload-head">
+          <div>
+            <strong style="font-size:15.5px;">행발 엑셀(.xlsx/.xls) · 한글(.hwpx) 업로드</strong>
+            <p class="helper-text" style="margin:2px 0 0;">나이스 엑셀과 한글(.hwpx) 표/문단을 자동 인식하며, <strong>학생개인번호와 성명은 제외</strong>하고 저장합니다.</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <label for="hbUploadYear" style="margin:0;">기본 학년도</label>
+            <input type="number" id="hbUploadYear" style="width:94px;" value="2026" />
+            <input type="text" id="hbUploadGrade" style="width:105px;" placeholder="예: 4학년 5반" />
+            <button type="button" class="btn-accent btn-sm" id="addHbSingleBtn">+ 개별 추가</button>
+          </div>
+        </div>
+
+        <div class="drop-zone" id="hbDropZone">
+          <strong>여기에 .xlsx / .xls / .hwpx / .csv / .txt 파일을 끌어다 놓거나 클릭해서 선택하세요</strong>
+          <span>구형 .hwp 파일은 한글에서 [.hwpx]로 다른 이름 저장하거나, 표를 복사해 아래 붙여넣기 칸에 넣어주세요.</span>
+          <input type="file" id="hbFileInput" accept=".xlsx,.xls,.hwpx,.hwp,.csv,.txt" class="hidden" />
+        </div>
+
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer; font-size:13px; font-weight:600; color:#344054;">표 직접 복사해서 붙여넣기 (Ctrl+V)</summary>
+          <div style="margin-top:8px;">
+            <textarea id="hbPasteInput" placeholder="예:
+1번	수업에 집중하여 참여하며 친구들의 의견을 경청하는 태도가 돋보임.
+2번	맡은 역할을 끝까지 수행하려는 책임감이 강하고..."></textarea>
+            <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+              <button type="button" class="btn-accent btn-sm" id="hbPasteConvertBtn">붙여넣기 행발 추가</button>
+            </div>
+          </div>
+        </details>
+
+        <div class="status-msg accent" id="hbUploadStatus"></div>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:12px;">
+        <div class="search-box">
+          <input type="text" id="hbSearchInput" placeholder="행발 키워드 검색 (예: 책임감, 경청, 수학, 리더십, 1번)..." />
+        </div>
+      </div>
+
+      <!-- 학년도별 선택 카드 -->
+      <div class="hb-year-grid" id="hbYearGrid"></div>
+
+      <!-- 선택된 학년도 행발 목록 -->
+      <div id="hbListArea"></div>
+    </section>
   </main>
 
-  <!-- 학생 상세/편집 모달 -->
+  <!-- 금쪽이 상세/편집 모달 -->
   <div class="modal-backdrop" id="studentModal">
     <div class="modal">
       <div class="modal-header">
@@ -514,7 +746,6 @@
           <button class="tab-btn" data-tab="methods">지도방법 & 효과</button>
         </div>
 
-        <!-- 탭 1: 프로파일 -->
         <div class="tab-panel" id="tab-profile">
           <div class="form-grid">
             <div class="form-group">
@@ -527,7 +758,7 @@
             </div>
             <div class="form-group">
               <label>학년 / 학기</label>
-              <input type="text" id="fGrade" placeholder="예: 3학년" />
+              <input type="text" id="fGrade" placeholder="예: 4학년" />
             </div>
             <div class="form-group">
               <label>태그 (쉼표로 구분)</label>
@@ -548,17 +779,17 @@
           </div>
         </div>
 
-        <!-- 탭 2: 누가기록 -->
         <div class="tab-panel hidden" id="tab-logs">
           <div class="paste-box">
-            <strong>한글(HWP) / 한셀(엑셀) 붙여넣기 또는 엑셀 파일 업로드</strong>
-            <p class="helper-text">표에서 복사(Ctrl+C)해 붙여넣거나, <strong>엑셀(.xlsx, .xls) / CSV / TXT 파일</strong>을 바로 불러올 수 있습니다. (엑셀은 첫 번째 시트를 기준으로 자동 변환됩니다.)</p>
+            <strong>나이스(NEIS) 누가기록 엑셀 자동 정리 / 붙여넣기</strong>
+            <p class="helper-text">나이스 「행동특성 누가기록」 엑셀(.xlsx, .xls)을 올리면 <strong>반복 제목·헤더·페이지 번호(1/4)·학교명</strong>을 자동 제거하고, <strong>페이지가 넘어가며 잘린 문장</strong>은 직전 날짜에 이어 붙여 깔끔한 표로 변환합니다.</p>
             <textarea id="pasteLogInput" placeholder="예:
-2026-03-10	수업 중 자리 이탈 및 친구 연필을 뺏음	복도 대화 후 진정"></textarea>
+2026.04.29.	수업 중 자리 이탈 및 친구 연필을 뺏음	복도 대화 후 진정"></textarea>
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
               <button type="button" class="btn-primary btn-sm" id="convertPasteBtn">표로 변환해 추가</button>
               <button type="button" class="btn-sm" id="addEmptyLogBtn">+ 빈 행 직접 추가</button>
               <button type="button" class="btn-sm" id="uploadExcelBtn">엑셀 / CSV 파일 불러오기</button>
+              <button type="button" class="btn-danger btn-sm" id="clearAllLogsBtn">누가기록 전체 비우기</button>
               <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv,.txt" class="hidden" />
             </div>
             <div class="status-msg" id="uploadLogStatus"></div>
@@ -568,9 +799,9 @@
             <table>
               <thead>
                 <tr>
-                  <th style="width:120px;">날짜/구분</th>
-                  <th>행동 / 상황 기록</th>
-                  <th>조치 / 비고</th>
+                  <th style="width:120px;">일자</th>
+                  <th>행동특성내용</th>
+                  <th style="width:170px;">조치 / 비고</th>
                   <th style="width:60px;">삭제</th>
                 </tr>
               </thead>
@@ -579,7 +810,6 @@
           </div>
         </div>
 
-        <!-- 탭 3: 지도방법 & 효과 -->
         <div class="tab-panel hidden" id="tab-methods">
           <div style="margin-bottom:10px;">
             <button type="button" class="btn-primary btn-sm" id="addMethodBtn">+ 지도방법 추가</button>
@@ -593,6 +823,43 @@
         <div style="display:flex; gap:8px;">
           <button type="button" id="cancelStudentBtn">취소</button>
           <button type="button" class="btn-primary" id="saveStudentBtn">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 행발 개별 추가/수정 모달 -->
+  <div class="modal-backdrop" id="haengbalModal">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <h2 id="hbModalTitle">행발 기록</h2>
+        <button id="closeHbModal">닫기</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>학년도</label>
+            <input type="number" id="hbFormYear" placeholder="예: 2026" />
+          </div>
+          <div class="form-group">
+            <label>학년/반</label>
+            <input type="text" id="hbFormGrade" placeholder="예: 4학년 5반" />
+          </div>
+          <div class="form-group full">
+            <label>학생 식별 (번호 / 이니셜 / 가명)</label>
+            <input type="text" id="hbFormStudent" placeholder="예: 1번" />
+          </div>
+          <div class="form-group full">
+            <label>행동특성 및 종합의견</label>
+            <textarea id="hbFormContent" style="min-height:170px;" placeholder="행발 문구를 입력하세요."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-danger" id="deleteHbBtn">삭제</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="cancelHbBtn">취소</button>
+          <button type="button" class="btn-accent" id="saveHbBtn">저장</button>
         </div>
       </div>
     </div>
@@ -620,7 +887,7 @@
         <div class="form-group">
           <label>배포한 구글 시트 Apps Script 웹 앱 URL</label>
           <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-          <p class="helper-text">배포 후 받은 <code>/exec</code> 주소를 붙여넣고 Push(저장) / Pull(불러오기)로 동기화하세요.</p>
+          <p class="helper-text">Push(저장) / Pull(불러오기) 시 <strong>금쪽이 기록과 행발 아카이브</strong>가 함께 동기화됩니다.</p>
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">
             <button type="button" id="saveSheetUrlBtn">URL 저장</button>
             <button type="button" id="pushSheetBtn" class="btn-primary">시트에 저장 (Push)</button>
@@ -636,14 +903,13 @@
             <label style="margin:0;">내장 Code.gs 스크립트 (복사용)</label>
             <button type="button" class="btn-sm" id="copyGasBtn">코드 복사</button>
           </div>
-          <p class="helper-text">구글 시트 [확장 프로그램] → [Apps Script]에 붙여넣고 웹 앱으로 배포할 때 사용하는 코드입니다.</p>
           <div class="code-area" id="gasCodePreview"></div>
           <div class="status-msg" id="copyGasStatus"></div>
         </div>
 
         <hr class="divider" />
         <p class="helper-text" style="margin:0;">
-          <strong>보안 안내:</strong> GitHub Pages(Public) 및 구글 시트 웹 앱 특성상 학생의 <strong>실명·연락처·학교명 등 개인정보는 입력하지 말고 이니셜이나 가명</strong>만 사용하세요.
+          <strong>보안 안내:</strong> GitHub Pages(Public) 및 구글 시트 웹 앱 특성상 학생의 <strong>실명·연락처·학교명 등 개인정보는 입력하지 말고 번호나 가명</strong>만 사용하세요.
         </p>
       </div>
     </div>
@@ -651,6 +917,7 @@
 
   <script>
     const STORAGE_KEY = 'monandol_records_v1';
+    const HAENGBAL_KEY = 'monandol_haengbal_v1';
     const PW_KEY = 'monandol_password_v1';
     const SHEET_URL_KEY = 'monandol_sheet_url_v1';
 
@@ -724,7 +991,7 @@ function doPost(e) {
         id: 'sample-2026-1',
         year: 2026,
         name: '2026-A군',
-        grade: '3학년',
+        grade: '4학년',
         tags: ['충동성', '자리이탈', '시각자료효과'],
         diagnosis: '주의력결핍 우세형(예시)',
         iq: 'FSIQ 96 (언어 101 / 시공간 92)',
@@ -734,55 +1001,54 @@ function doPost(e) {
           ['2026-03-18', '교시 전환 시 산만함 증가, 필통 떨어뜨림 반복', '칠판 옆 3단계 체크리스트 부여']
         ],
         methods: [
-          { method: '10분 단위 시각 타이머 + 작은 미션 체크', effect: '효과 높음 (전환 시간 대폭 단축)' },
-          { method: '학급 심부름꾼 역할 부여로 에너지 분산', effect: '보통 (기분 전환에는 도움됨)' }
-        ]
-      },
-      {
-        id: 'sample-2025-1',
-        year: 2025,
-        name: '2025-B양',
-        grade: '4학년',
-        tags: ['감정기복', '완벽주의', '쉬는시간갈등'],
-        diagnosis: '특이 진단 없음(정서적 예민, 예시)',
-        iq: '미실시',
-        family: '외동, 학습 기대치가 높은 편. 실수에 대한 불안 반응이 잦음.',
-        logs: [
-          ['2025-05-14', '모둠 발표 대본이 마음에 들지 않는다며 눈물 보임', '쉬는 시간 개별 면담 및 대본 일부 조정']
-        ],
-        methods: [
-          { method: '실수 허용 분위기 조성 및 감정 신호등 카드 사용', effect: '효과 높음 (눈물 빈도 감소)' }
+          { method: '10분 단위 시각 타이머 + 작은 미션 체크', effect: '효과 높음 (전환 시간 대폭 단축)' }
         ]
       }
     ];
 
-    let records = loadRecords();
+    const SAMPLE_HAENGBAL = [
+      {
+        id: 'hb-sample-2026-1',
+        year: 2026,
+        grade: '4학년 5반',
+        student: '1번 (예시)',
+        content: '수업 시간에 호기심이 많고 발표에 적극적으로 참여함. 모둠 활동 시 자신의 의견을 논리적으로 전달하면서도 친구들의 말을 경청하려 노력하는 모습이 돋보임.'
+      },
+      {
+        id: 'hb-sample-2024-1',
+        year: 2024,
+        grade: '3학년 4반',
+        student: '1번 (예시)',
+        content: '규칙을 잘 지키고 정리 정돈 습관이 바름. 만들기와 그리기 활동에서 창의적인 표현력을 보이며 자신의 작품을 친구들과 나누는 것을 즐거워함.'
+      }
+    ];
+
+    let records = loadJson(STORAGE_KEY, SAMPLE_DATA);
+    let haengbalList = loadJson(HAENGBAL_KEY, SAMPLE_HAENGBAL);
     let selectedYear = 'ALL';
+    let selectedHbYear = null;
     let currentEditId = null;
+    let currentEditHbId = null;
     let draftLogs = [];
     let draftMethods = [];
 
-    function loadRecords() {
+    function loadJson(key, fallback) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(key);
         if (!raw) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_DATA));
-          return structuredClone(SAMPLE_DATA);
+          localStorage.setItem(key, JSON.stringify(fallback));
+          return structuredClone(fallback);
         }
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
       } catch {
-        return structuredClone(SAMPLE_DATA);
+        return structuredClone(fallback);
       }
     }
 
-    function saveRecords() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    }
-
-    function getPassword() {
-      return localStorage.getItem(PW_KEY) || '1998';
-    }
+    function saveRecords() { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+    function saveHaengbal() { localStorage.setItem(HAENGBAL_KEY, JSON.stringify(haengbalList)); }
+    function getPassword() { return localStorage.getItem(PW_KEY) || '1998'; }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -791,7 +1057,6 @@ function doPost(e) {
         .replace(/>/g, '>')
         .replace(/"/g, '"');
     }
-
     function highlightText(text, query) {
       const safe = escapeHtml(text);
       if (!query) return safe;
@@ -799,6 +1064,25 @@ function doPost(e) {
       return safe.replace(new RegExp(`(${escapedQ})`, 'gi'), '<mark>$1</mark>');
     }
 
+    // 상단 섹션 전환 (금쪽이 vs 행발)
+    const navGoldenBtn = document.getElementById('navGoldenBtn');
+    const navHaengbalBtn = document.getElementById('navHaengbalBtn');
+    const goldenSection = document.getElementById('goldenSection');
+    const haengbalSection = document.getElementById('haengbalSection');
+
+    function switchSection(section) {
+      const isGolden = section === 'golden';
+      goldenSection.classList.toggle('hidden', !isGolden);
+      haengbalSection.classList.toggle('hidden', isGolden);
+      navGoldenBtn.className = `section-tab ${isGolden ? 'active-golden' : ''}`;
+      navHaengbalBtn.className = `section-tab ${!isGolden ? 'active-haengbal' : ''}`;
+      if (!isGolden) renderHaengbal();
+    }
+
+    navGoldenBtn.addEventListener('click', () => switchSection('golden'));
+    navHaengbalBtn.addEventListener('click', () => switchSection('haengbal'));
+
+    /* ================= 금쪽이 섹션 ================= */
     function findMatchSnippet(rec, query) {
       if (!query) return '';
       const q = query.toLowerCase();
@@ -909,12 +1193,514 @@ function doPost(e) {
       });
     }
 
-    // 잠금 화면 제어
+    /* ================= 행발 아카이브 섹션 ================= */
+    function getHbYears() {
+      return [...new Set(haengbalList.map(item => String(item.year)))].sort((a, b) => Number(b) - Number(a));
+    }
+
+    function renderHaengbal() {
+      const years = getHbYears();
+      const query = document.getElementById('hbSearchInput').value.trim();
+
+      if (years.length > 0 && (!selectedHbYear || (selectedHbYear !== 'ALL' && !years.includes(selectedHbYear)))) {
+        selectedHbYear = years[0];
+      }
+      if (years.length === 0) selectedHbYear = null;
+
+      const yearGrid = document.getElementById('hbYearGrid');
+      if (years.length === 0) {
+        yearGrid.innerHTML = '';
+      } else {
+        const allCard = `
+          <button type="button" class="hb-year-card ${selectedHbYear === 'ALL' ? 'active' : ''}" data-hb-year="ALL">
+            <div class="y-label">전체 학년도</div>
+            <div class="y-meta">총 ${haengbalList.length}건</div>
+          </button>
+        `;
+        const yearCards = years.map(y => {
+          const count = haengbalList.filter(item => String(item.year) === y).length;
+          return `
+            <button type="button" class="hb-year-card ${selectedHbYear === y ? 'active' : ''}" data-hb-year="${y}">
+              <div class="y-label">${escapeHtml(y)}학년도</div>
+              <div class="y-meta">${count}명</div>
+            </button>
+          `;
+        }).join('');
+        yearGrid.innerHTML = allCard + yearCards;
+
+        yearGrid.querySelectorAll('.hb-year-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedHbYear = btn.dataset.hbYear;
+            renderHaengbal();
+          });
+        });
+      }
+
+      const listArea = document.getElementById('hbListArea');
+      const filtered = haengbalList.filter(item => {
+        const yearOk = !selectedHbYear || selectedHbYear === 'ALL' || String(item.year) === selectedHbYear;
+        if (!yearOk) return false;
+        if (!query) return true;
+        const q = query.toLowerCase();
+        return `${item.year} ${item.grade} ${item.student} ${item.content}`.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        listArea.innerHTML = `<div class="empty-state">등록된 행발이 없습니다. 위 영역에 엑셀(.xlsx/.xls) 또는 한글(.hwpx) 파일을 끌어다 놓거나 붙여넣어 추가해 보세요.</div>`;
+        return;
+      }
+
+      listArea.innerHTML = `
+        <div class="hb-list">
+          ${filtered.map(item => `
+            <article class="hb-card">
+              <div class="hb-card-head">
+                <div class="hb-card-title">
+                  <span>${highlightText(item.student || '학생', query)}</span>
+                  <span class="hb-badge">${escapeHtml(item.year)}학년도${item.grade ? ` · ${escapeHtml(item.grade)}` : ''}</span>
+                </div>
+                <div class="hb-actions">
+                  <button type="button" class="btn-sm" data-copy-hb="${escapeHtml(item.id)}">복사</button>
+                  <button type="button" class="btn-sm" data-edit-hb="${escapeHtml(item.id)}">수정</button>
+                  <button type="button" class="btn-danger btn-sm" data-del-hb="${escapeHtml(item.id)}">삭제</button>
+                </div>
+              </div>
+              <div class="hb-text">${highlightText(item.content || '', query)}</div>
+            </article>
+          `).join('')}
+        </div>
+      `;
+
+      listArea.querySelectorAll('[data-copy-hb]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const item = haengbalList.find(x => x.id === btn.dataset.copyHb);
+          if (!item) return;
+          try {
+            await navigator.clipboard.writeText(item.content || '');
+            const orig = btn.textContent;
+            btn.textContent = '복사됨';
+            setTimeout(() => { btn.textContent = orig; }, 1200);
+          } catch {
+            alert('복사에 실패했습니다. 직접 드래그해 복사해 주세요.');
+          }
+        });
+      });
+
+      listArea.querySelectorAll('[data-edit-hb]').forEach(btn => {
+        btn.addEventListener('click', () => openHaengbalModal(btn.dataset.editHb));
+      });
+
+      listArea.querySelectorAll('[data-del-hb]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!confirm('이 행발 기록을 삭제할까요?')) return;
+          haengbalList = haengbalList.filter(x => x.id !== btn.dataset.delHb);
+          saveHaengbal();
+          renderHaengbal();
+        });
+      });
+    }
+
+    function createHaengbalItemsFromPairs(pairs, year, grade) {
+      const now = Date.now();
+      return pairs
+        .map(([student, content], idx) => ({
+          id: `hb-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          year: Number(year) || new Date().getFullYear(),
+          grade: String(grade || '').trim(),
+          student: String(student || `${idx + 1}번`).trim(),
+          content: String(content || '').trim()
+        }))
+        .filter(item => item.content.length > 0);
+    }
+
+    // 나이스(NEIS) 행발 엑셀 전용 파서 (학생개인번호·성명 자동 제외)
+    function parseNeisHaengbalExcel(aoa, fallbackYear, fallbackGrade) {
+      let headerIdx = -1;
+      let yearCol = -1;
+      let gradeCol = -1;
+      let classCol = -1;
+      let numCol = -1;
+      let contentCol = -1;
+
+      for (let i = 0; i < Math.min(10, aoa.length); i++) {
+        const cleaned = aoa[i].map(v => String(v ?? '').replace(/\s+/g, ''));
+        const cIdx = cleaned.findIndex(v => v.includes('행동특성및종합의견') || v.includes('종합의견'));
+        const yIdx = cleaned.findIndex(v => v === '학년도');
+        const nIdx = cleaned.findIndex(v => v === '번호');
+        if (cIdx !== -1 && (yIdx !== -1 || nIdx !== -1)) {
+          headerIdx = i;
+          yearCol = yIdx;
+          gradeCol = cleaned.findIndex(v => v === '학년');
+          classCol = cleaned.findIndex(v => v === '반');
+          numCol = nIdx;
+          contentCol = cIdx;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) {
+        const pairs = [];
+        aoa.forEach((row, idx) => {
+          const cols = row.map(v => String(v ?? '').trim()).filter(Boolean);
+          if (cols.length >= 2) pairs.push([cols[0], cols.slice(1).join(' ')]);
+          else if (cols.length === 1) pairs.push([`${idx + 1}번`, cols[0]]);
+        });
+        return createHaengbalItemsFromPairs(pairs, fallbackYear, fallbackGrade);
+      }
+
+      const now = Date.now();
+      const items = [];
+      for (let i = headerIdx + 1; i < aoa.length; i++) {
+        const row = aoa[i];
+        const content = String(row[contentCol] ?? '').trim();
+        if (!content) continue;
+
+        const yearVal = yearCol !== -1 ? Number(String(row[yearCol] ?? '').trim()) : NaN;
+        const year = Number.isFinite(yearVal) && yearVal > 2000 ? yearVal : (Number(fallbackYear) || new Date().getFullYear());
+
+        const g = gradeCol !== -1 ? String(row[gradeCol] ?? '').trim() : '';
+        const cl = classCol !== -1 ? String(row[classCol] ?? '').trim() : '';
+        const gradeStr = (g || cl)
+          ? `${g ? `${g}학년` : ''}${g && cl ? ' ' : ''}${cl ? `${cl}반` : ''}`
+          : String(fallbackGrade || '').trim();
+
+        const num = numCol !== -1 ? String(row[numCol] ?? '').trim() : '';
+        const studentLabel = num ? (num.endsWith('번') ? num : `${num}번`) : `${items.length + 1}번`;
+
+        items.push({
+          id: `hb-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          year,
+          grade: gradeStr,
+          student: studentLabel,
+          content
+        });
+      }
+      return items;
+    }
+
+    function parseDelimitedHaengbal(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const pairs = [];
+      lines.forEach((line, idx) => {
+        if (line.includes('\t')) {
+          const cols = line.split('\t').map(s => s.trim());
+          pairs.push([cols[0] || `${idx + 1}번`, cols.slice(1).filter(Boolean).join(' ')]);
+        } else if (line.includes(',')) {
+          const cols = line.split(',');
+          pairs.push([cols[0].trim() || `${idx + 1}번`, cols.slice(1).join(',').trim()]);
+        } else {
+          pairs.push([`${idx + 1}번`, line]);
+        }
+      });
+      return pairs;
+    }
+
+    // 개선된 한글(.hwpx) 파서 (줄바꿈 유지, 머리글/개인정보 제외, 표·문단형 모두 지원)
+    async function parseHwpxFile(file) {
+      if (typeof JSZip === 'undefined') {
+        throw new Error('JSZip 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+      }
+
+      const buffer = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(buffer);
+      const sectionNames = Object.keys(zip.files)
+        .filter(name => /^Contents\/section\d+\.xml$/i.test(name))
+        .sort();
+
+      if (sectionNames.length === 0) {
+        throw new Error('HWPX 내부에서 본문(section*.xml)을 찾지 못했습니다.');
+      }
+
+      const parser = new DOMParser();
+
+      function extractCellText(tc) {
+        const paragraphs = Array.from(tc.getElementsByTagName('*')).filter(el => el.localName === 'p');
+        if (paragraphs.length === 0) {
+          return Array.from(tc.getElementsByTagName('*'))
+            .filter(el => el.localName === 't')
+            .map(t => t.textContent)
+            .join('')
+            .trim();
+        }
+
+        const lines = [];
+        for (const p of paragraphs) {
+          let line = '';
+          const walker = document.createTreeWalker(p, NodeFilter.SHOW_ELEMENT);
+          let node = walker.nextNode();
+          while (node) {
+            if (node.localName === 't') {
+              line += node.textContent || '';
+            } else if (node.localName === 'lineBreak') {
+              line += '\n';
+            } else if (node.localName === 'tab') {
+              line += ' ';
+            }
+            node = walker.nextNode();
+          }
+          const trimmed = line.replace(/[ \t]+/g, ' ').trim();
+          if (trimmed) lines.push(trimmed);
+        }
+        return lines.join('\n').trim();
+      }
+
+      const tableRows = [];
+      const plainLines = [];
+
+      for (const name of sectionNames) {
+        const xmlText = await zip.files[name].async('string');
+        const doc = parser.parseFromString(xmlText, 'application/xml');
+        const rows = Array.from(doc.getElementsByTagName('*')).filter(el => el.localName === 'tr');
+
+        if (rows.length > 0) {
+          for (const tr of rows) {
+            const cells = Array.from(tr.children).filter(el => el.localName === 'tc');
+            if (cells.length === 0) continue;
+            const rowData = cells.map(tc => extractCellText(tc));
+            if (rowData.some(v => v !== '')) tableRows.push(rowData);
+          }
+        } else {
+          const paras = Array.from(doc.getElementsByTagName('*')).filter(el => el.localName === 'p');
+          for (const p of paras) {
+            const text = Array.from(p.getElementsByTagName('*'))
+              .filter(el => el.localName === 't')
+              .map(t => t.textContent)
+              .join('')
+              .trim();
+            if (text) plainLines.push(text);
+          }
+        }
+      }
+
+      const pairs = [];
+
+      if (tableRows.length > 0) {
+        let numCol = -1;
+        let contentCol = -1;
+        let headerFound = false;
+
+        for (let i = 0; i < Math.min(10, tableRows.length); i++) {
+          const cleaned = tableRows[i].map(v => v.replace(/\s+/g, ''));
+          const cIdx = cleaned.findIndex(v =>
+            v.includes('행동특성') || v.includes('종합의견') || v === '내용' || v === '의견'
+          );
+          const nIdx = cleaned.findIndex(v => v === '번호' || v === '연번');
+          const sIdx = cleaned.findIndex(v => v === '성명' || v === '이름');
+
+          if (cIdx !== -1 || (nIdx !== -1 && sIdx !== -1)) {
+            headerFound = true;
+            contentCol = cIdx;
+            numCol = nIdx;
+            break;
+          }
+        }
+
+        for (const row of tableRows) {
+          const nonEmpty = row.filter(Boolean);
+          if (nonEmpty.length === 0) continue;
+
+          const compact = nonEmpty.join('').replace(/\s+/g, '');
+          if (compact.includes('행동특성및종합의견') && nonEmpty.length <= 2) continue;
+          if (headerFound) {
+            const isHeaderRow = row.some(cell => {
+              const c = cell.replace(/\s+/g, '');
+              return c === '번호' || c === '성명' || c.includes('행동특성및종합의견');
+            });
+            if (isHeaderRow && row.every(v => v.length < 25)) continue;
+          }
+
+          if (headerFound && contentCol !== -1) {
+            const content = (row[contentCol] || '').trim();
+            if (!content) continue;
+            const num = numCol !== -1 ? (row[numCol] || '').trim() : '';
+            const label = num ? (num.endsWith('번') ? num : `${num}번`) : `${pairs.length + 1}번`;
+            pairs.push([label, content]);
+          } else {
+            let longestIdx = 0;
+            for (let i = 1; i < row.length; i++) {
+              if ((row[i] || '').length > (row[longestIdx] || '').length) longestIdx = i;
+            }
+            const content = (row[longestIdx] || '').trim();
+            if (!content) continue;
+
+            const first = (row[0] || '').trim();
+            const label = (first && first !== content && /^\d{1,2}번?$/.test(first))
+              ? (first.endsWith('번') ? first : `${first}번`)
+              : `${pairs.length + 1}번`;
+            pairs.push([label, content]);
+          }
+        }
+      } else {
+        let currentLabel = '';
+        let currentBody = [];
+
+        for (const line of plainLines) {
+          const m = line.match(/^(\d{1,2})\s*(?:번|[.)])\s*(.*)$/);
+          if (m) {
+            if (currentBody.length > 0) {
+              pairs.push([currentLabel || `${pairs.length + 1}번`, currentBody.join('\n').trim()]);
+            }
+            currentLabel = `${m[1]}번`;
+            currentBody = m[2] ? [m[2]] : [];
+          } else {
+            currentBody.push(line);
+          }
+        }
+        if (currentBody.length > 0) {
+          pairs.push([currentLabel || `${pairs.length + 1}번`, currentBody.join('\n').trim()]);
+        }
+      }
+
+      return pairs;
+    }
+
+    async function handleHaengbalFile(file) {
+      const status = document.getElementById('hbUploadStatus');
+      const fallbackYear = document.getElementById('hbUploadYear').value || new Date().getFullYear();
+      const fallbackGrade = document.getElementById('hbUploadGrade').value.trim();
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      status.className = 'status-msg accent';
+      status.textContent = `${file.name} 읽는 중...`;
+
+      try {
+        let newItems = [];
+        if (ext === 'xlsx' || ext === 'xls') {
+          if (typeof XLSX === 'undefined') throw new Error('엑셀 라이브러리를 불러오지 못했습니다.');
+          const buffer = await file.arrayBuffer();
+          const workbook = XLSX.read(buffer, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+          newItems = parseNeisHaengbalExcel(aoa, fallbackYear, fallbackGrade);
+        } else if (ext === 'hwpx') {
+          newItems = createHaengbalItemsFromPairs(await parseHwpxFile(file), fallbackYear, fallbackGrade);
+        } else if (ext === 'hwp') {
+          throw new Error('구형 .hwp 파일은 브라우저에서 직접 풀기 어렵습니다. 한글에서 [.hwpx]로 다른 이름 저장하거나, 표를 복사해 아래 붙여넣기 칸에 넣어주세요.');
+        } else {
+          newItems = createHaengbalItemsFromPairs(parseDelimitedHaengbal(await file.text()), fallbackYear, fallbackGrade);
+        }
+
+        if (newItems.length === 0) throw new Error('파일에서 추출된 행발 내용이 없습니다.');
+
+        haengbalList.unshift(...newItems);
+        selectedHbYear = String(newItems[0].year);
+        saveHaengbal();
+        renderHaengbal();
+        status.textContent = `${newItems[0].year}학년도${newItems[0].grade ? ` ${newItems[0].grade}` : ''} 행발 ${newItems.length}건을 추가했습니다! (개인번호·성명 제외)`;
+      } catch (err) {
+        status.className = 'status-msg error';
+        status.textContent = err.message;
+      }
+    }
+
+    const hbDropZone = document.getElementById('hbDropZone');
+    const hbFileInput = document.getElementById('hbFileInput');
+    hbDropZone.addEventListener('click', () => hbFileInput.click());
+    hbFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) handleHaengbalFile(file);
+      e.target.value = '';
+    });
+    ['dragenter', 'dragover'].forEach(ev => {
+      hbDropZone.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        hbDropZone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      hbDropZone.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        hbDropZone.classList.remove('dragover');
+      });
+    });
+    hbDropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleHaengbalFile(file);
+    });
+
+    document.getElementById('hbPasteConvertBtn').addEventListener('click', () => {
+      const raw = document.getElementById('hbPasteInput').value;
+      const year = document.getElementById('hbUploadYear').value || new Date().getFullYear();
+      const grade = document.getElementById('hbUploadGrade').value.trim();
+      const status = document.getElementById('hbUploadStatus');
+      const newItems = createHaengbalItemsFromPairs(parseDelimitedHaengbal(raw), year, grade);
+      if (newItems.length === 0) {
+        status.className = 'status-msg error';
+        status.textContent = '붙여넣은 내용이 없습니다.';
+        return;
+      }
+      haengbalList.unshift(...newItems);
+      selectedHbYear = String(year);
+      saveHaengbal();
+      renderHaengbal();
+      document.getElementById('hbPasteInput').value = '';
+      status.className = 'status-msg accent';
+      status.textContent = `붙여넣기로 ${year}학년도 행발 ${newItems.length}건을 추가했습니다!`;
+    });
+
+    document.getElementById('hbSearchInput').addEventListener('input', renderHaengbal);
+
+    // 행발 개별 모달
+    const haengbalModal = document.getElementById('haengbalModal');
+    function openHaengbalModal(id = null) {
+      currentEditHbId = id;
+      if (id) {
+        const item = haengbalList.find(x => x.id === id);
+        if (!item) return;
+        document.getElementById('hbModalTitle').textContent = '행발 수정';
+        document.getElementById('hbFormYear').value = item.year ?? '';
+        document.getElementById('hbFormGrade').value = item.grade ?? '';
+        document.getElementById('hbFormStudent').value = item.student ?? '';
+        document.getElementById('hbFormContent').value = item.content ?? '';
+        document.getElementById('deleteHbBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('hbModalTitle').textContent = '개별 행발 추가';
+        document.getElementById('hbFormYear').value = document.getElementById('hbUploadYear').value || new Date().getFullYear();
+        document.getElementById('hbFormGrade').value = document.getElementById('hbUploadGrade').value.trim();
+        document.getElementById('hbFormStudent').value = '';
+        document.getElementById('hbFormContent').value = '';
+        document.getElementById('deleteHbBtn').classList.add('hidden');
+      }
+      haengbalModal.classList.add('open');
+    }
+    function closeHaengbalModal() { haengbalModal.classList.remove('open'); }
+    document.getElementById('addHbSingleBtn').addEventListener('click', () => openHaengbalModal(null));
+    document.getElementById('closeHbModal').addEventListener('click', closeHaengbalModal);
+    document.getElementById('cancelHbBtn').addEventListener('click', closeHaengbalModal);
+    document.getElementById('saveHbBtn').addEventListener('click', () => {
+      const content = document.getElementById('hbFormContent').value.trim();
+      if (!content) { alert('행발 내용을 입력해 주세요.'); return; }
+      const item = {
+        id: currentEditHbId || `hb-${Date.now()}`,
+        year: Number(document.getElementById('hbFormYear').value) || new Date().getFullYear(),
+        grade: document.getElementById('hbFormGrade').value.trim(),
+        student: document.getElementById('hbFormStudent').value.trim() || '학생',
+        content
+      };
+      if (currentEditHbId) {
+        const idx = haengbalList.findIndex(x => x.id === currentEditHbId);
+        if (idx !== -1) haengbalList[idx] = item;
+      } else {
+        haengbalList.unshift(item);
+      }
+      selectedHbYear = String(item.year);
+      saveHaengbal();
+      closeHaengbalModal();
+      renderHaengbal();
+    });
+    document.getElementById('deleteHbBtn').addEventListener('click', () => {
+      if (!currentEditHbId || !confirm('이 행발 기록을 삭제할까요?')) return;
+      haengbalList = haengbalList.filter(x => x.id !== currentEditHbId);
+      saveHaengbal();
+      closeHaengbalModal();
+      renderHaengbal();
+    });
+
+    /* ================= 잠금 화면 ================= */
     const lockScreen = document.getElementById('lockScreen');
     const lockCard = document.getElementById('lockCard');
     const lockError = document.getElementById('lockError');
     const lockPasswordInput = document.getElementById('lockPasswordInput');
-
     document.getElementById('unlockForm').addEventListener('submit', (e) => {
       e.preventDefault();
       if (lockPasswordInput.value === getPassword()) {
@@ -929,21 +1715,18 @@ function doPost(e) {
         lockPasswordInput.select();
       }
     });
-
     document.getElementById('lockNowBtn').addEventListener('click', () => {
       lockScreen.classList.remove('hidden');
       lockError.textContent = '';
       lockPasswordInput.focus();
     });
 
-    // 학생 모달 제어
+    /* ================= 금쪽이 상세 모달 ================= */
     const studentModal = document.getElementById('studentModal');
-
     function switchTab(tabName) {
       studentModal.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
       studentModal.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
     }
-
     studentModal.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -981,15 +1764,11 @@ function doPost(e) {
         draftMethods = [];
         document.getElementById('deleteStudentBtn').classList.add('hidden');
       }
-
       renderLogsTable();
       renderMethodsList();
       studentModal.classList.add('open');
     }
-
-    function closeStudentModal() {
-      studentModal.classList.remove('open');
-    }
+    function closeStudentModal() { studentModal.classList.remove('open'); }
 
     function renderLogsTable() {
       const tbody = document.getElementById('logsTableBody');
@@ -1000,15 +1779,14 @@ function doPost(e) {
       tbody.innerHTML = draftLogs.map((row, idx) => `
         <tr>
           <td><input type="text" data-log-idx="${idx}" data-col="0" value="${escapeHtml(row[0] || '')}" /></td>
-          <td><input type="text" data-log-idx="${idx}" data-col="1" value="${escapeHtml(row[1] || '')}" /></td>
-          <td><input type="text" data-log-idx="${idx}" data-col="2" value="${escapeHtml(row[2] || '')}" /></td>
+          <td><textarea class="log-textarea" data-log-idx="${idx}" data-col="1">${escapeHtml(row[1] || '')}</textarea></td>
+          <td><textarea class="log-textarea" data-log-idx="${idx}" data-col="2">${escapeHtml(row[2] || '')}</textarea></td>
           <td style="text-align:center;"><button type="button" class="btn-danger btn-sm" data-del-log="${idx}">삭제</button></td>
         </tr>
       `).join('');
-
-      tbody.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('input', () => {
-          draftLogs[Number(inp.dataset.logIdx)][Number(inp.dataset.col)] = inp.value;
+      tbody.querySelectorAll('input, textarea').forEach(el => {
+        el.addEventListener('input', () => {
+          draftLogs[Number(el.dataset.logIdx)][Number(el.dataset.col)] = el.value;
         });
       });
       tbody.querySelectorAll('[data-del-log]').forEach(btn => {
@@ -1027,11 +1805,69 @@ function doPost(e) {
       ];
     }
 
+    // 나이스(NEIS) 행동특성 누가기록 엑셀 전용 파서
+    function parseNeisExcelToRows(aoa) {
+      let headerFound = false;
+      let dateCol = -1;
+      let contentCol = -1;
+
+      for (const row of aoa) {
+        const cleaned = row.map(v => String(v ?? '').replace(/\s+/g, ''));
+        const dIdx = cleaned.findIndex(v => v === '일자' || v === '날짜' || v === '일시');
+        const cIdx = cleaned.findIndex(v => v.includes('행동특성') || v.includes('누가기록') || v.includes('내용'));
+        if (dIdx !== -1 && cIdx !== -1) {
+          headerFound = true;
+          dateCol = dIdx;
+          contentCol = cIdx;
+          break;
+        }
+      }
+
+      if (!headerFound) {
+        return aoa
+          .map(cols => normalizeRow(cols))
+          .filter(r => r.some(cell => cell !== ''));
+      }
+
+      const DATE_RE = /^\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}\.?$/;
+      const result = [];
+
+      for (const row of aoa) {
+        const cells = row.map(v => String(v ?? '').trim());
+        const nonEmpty = cells.filter(Boolean);
+        if (nonEmpty.length === 0) continue;
+
+        const rowCompact = nonEmpty.join('').replace(/\s+/g, '');
+        if (rowCompact === '행동특성누가기록') continue;
+        if (
+          (cells[dateCol] || '').replace(/\s+/g, '') === '일자' &&
+          (cells[contentCol] || '').replace(/\s+/g, '').includes('행동특성')
+        ) continue;
+        if (/^\d+(\.\d+)?\/\d+(\.\d+)?/.test(rowCompact)) continue;
+
+        const rawDate = (cells[dateCol] || '').trim();
+        const mainText = (cells[contentCol] || '').trim();
+        const extraMemo = cells
+          .slice(contentCol + 1)
+          .filter(v => v && !/^\d+(\.\d+)?$/.test(v) && v !== '/' && !/(초등학교|중학교|고등학교)$/.test(v))
+          .join(' ')
+          .trim();
+
+        if (DATE_RE.test(rawDate)) {
+          const cleanDate = rawDate.replace(/\.$/, '').replace(/\./g, '-');
+          result.push([cleanDate, mainText, extraMemo]);
+        } else if ((mainText || extraMemo) && result.length > 0) {
+          const prev = result[result.length - 1];
+          if (mainText) prev[1] = [prev[1], mainText].filter(Boolean).join(' ');
+          if (extraMemo) prev[2] = [prev[2], extraMemo].filter(Boolean).join(' ');
+        }
+      }
+
+      return result;
+    }
+
     function parsePastedTextToRows(text) {
-      return text
-        .split(/\r?\n/)
-        .map(line => line.trim())
-        .filter(Boolean)
+      return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
         .map(line => normalizeRow(line.includes('\t') ? line.split('\t') : line.split(',')));
     }
 
@@ -1044,50 +1880,45 @@ function doPost(e) {
       document.getElementById('uploadLogStatus').textContent = `${newRows.length}행이 추가되었습니다. (하단 저장 버튼을 눌러야 반영됩니다.)`;
       renderLogsTable();
     });
-
     document.getElementById('addEmptyLogBtn').addEventListener('click', () => {
       draftLogs.push(['', '', '']);
       renderLogsTable();
     });
-
+    document.getElementById('clearAllLogsBtn').addEventListener('click', () => {
+      if (draftLogs.length === 0) return;
+      if (!confirm('현재 표에 있는 누가기록을 모두 비울까요?')) return;
+      draftLogs = [];
+      renderLogsTable();
+      document.getElementById('uploadLogStatus').textContent = '누가기록을 비웠습니다. (저장 버튼을 눌러야 반영됩니다.)';
+    });
     document.getElementById('uploadExcelBtn').addEventListener('click', () => {
       document.getElementById('excelFileInput').click();
     });
-
     document.getElementById('excelFileInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       const status = document.getElementById('uploadLogStatus');
       if (!file) return;
-
       const ext = file.name.split('.').pop().toLowerCase();
       try {
         let rows = [];
         if (ext === 'xlsx' || ext === 'xls') {
-          if (typeof XLSX === 'undefined') {
-            throw new Error('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
-          }
+          if (typeof XLSX === 'undefined') throw new Error('엑셀 라이브러리를 불러오지 못했습니다.');
           const buffer = await file.arrayBuffer();
           const workbook = XLSX.read(buffer, { type: 'array' });
-          const firstSheetName = workbook.SheetNames[0];
-          const sheet = workbook.Sheets[firstSheetName];
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
           const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
-          rows = aoa
-            .map(cols => normalizeRow(cols))
-            .filter(r => r.some(cell => cell !== ''));
+          rows = parseNeisExcelToRows(aoa);
         } else {
-          const text = await file.text();
-          rows = parsePastedTextToRows(text);
+          rows = parsePastedTextToRows(await file.text());
         }
-
-        if (rows.length === 0) {
-          status.textContent = '파일에서 불러올 행이 없습니다.';
-        } else {
+        if (rows.length === 0) status.textContent = '불러올 행이 없습니다.';
+        else {
           draftLogs.push(...rows);
           renderLogsTable();
-          status.textContent = `${file.name}에서 ${rows.length}행을 불러왔습니다. (하단 저장 버튼을 눌러야 반영됩니다.)`;
+          status.textContent = `${file.name}에서 ${rows.length}건을 깔끔하게 정리해 불러왔습니다. (하단 저장 버튼을 눌러야 반영됩니다.)`;
         }
       } catch (err) {
-        status.textContent = `파일 불러오기 실패: ${err.message}`;
+        status.textContent = `불러오기 실패: ${err.message}`;
       }
       e.target.value = '';
     });
@@ -1095,7 +1926,7 @@ function doPost(e) {
     function renderMethodsList() {
       const container = document.getElementById('methodsList');
       if (draftMethods.length === 0) {
-        container.innerHTML = `<div class="helper-text" style="padding:12px 0;">아직 등록된 지도방법이 없습니다. 위 버튼을 눌러 추가해 보세요.</div>`;
+        container.innerHTML = `<div class="helper-text" style="padding:12px 0;">아직 등록된 지도방법이 없습니다.</div>`;
         return;
       }
       container.innerHTML = draftMethods.map((m, idx) => `
@@ -1103,17 +1934,16 @@ function doPost(e) {
           <div class="form-grid">
             <div class="form-group">
               <label>시도한 지도방법</label>
-              <input type="text" data-m-idx="${idx}" data-m-field="method" value="${escapeHtml(m.method || '')}" placeholder="예: 시각 타이머 제공" />
+              <input type="text" data-m-idx="${idx}" data-m-field="method" value="${escapeHtml(m.method || '')}" />
             </div>
             <div class="form-group">
               <label>효과 / 반응</label>
-              <input type="text" data-m-idx="${idx}" data-m-field="effect" value="${escapeHtml(m.effect || '')}" placeholder="예: 효과 높음, 전환 시간 단축" />
+              <input type="text" data-m-idx="${idx}" data-m-field="effect" value="${escapeHtml(m.effect || '')}" />
             </div>
           </div>
           <button type="button" class="btn-danger btn-sm" data-del-method="${idx}">삭제</button>
         </div>
       `).join('');
-
       container.querySelectorAll('input').forEach(inp => {
         inp.addEventListener('input', () => {
           draftMethods[Number(inp.dataset.mIdx)][inp.dataset.mField] = inp.value;
@@ -1126,7 +1956,6 @@ function doPost(e) {
         });
       });
     }
-
     document.getElementById('addMethodBtn').addEventListener('click', () => {
       draftMethods.push({ method: '', effect: '' });
       renderMethodsList();
@@ -1134,11 +1963,7 @@ function doPost(e) {
 
     document.getElementById('saveStudentBtn').addEventListener('click', () => {
       const name = document.getElementById('fName').value.trim();
-      if (!name) {
-        alert('가명 또는 이니셜을 입력해 주세요.');
-        switchTab('profile');
-        return;
-      }
+      if (!name) { alert('가명 또는 이니셜을 입력해 주세요.'); switchTab('profile'); return; }
       const record = {
         id: currentEditId || `rec-${Date.now()}`,
         year: Number(document.getElementById('fYear').value) || new Date().getFullYear(),
@@ -1151,22 +1976,18 @@ function doPost(e) {
         logs: draftLogs.filter(r => r.some(cell => String(cell).trim() !== '')),
         methods: draftMethods.filter(m => (m.method || '').trim() || (m.effect || '').trim())
       };
-
       if (currentEditId) {
         const idx = records.findIndex(r => r.id === currentEditId);
         if (idx !== -1) records[idx] = record;
       } else {
         records.unshift(record);
       }
-
       saveRecords();
       closeStudentModal();
       render();
     });
-
     document.getElementById('deleteStudentBtn').addEventListener('click', () => {
-      if (!currentEditId) return;
-      if (!confirm('이 기록을 삭제할까요?')) return;
+      if (!currentEditId || !confirm('이 기록을 삭제할까요?')) return;
       records = records.filter(r => r.id !== currentEditId);
       saveRecords();
       closeStudentModal();
@@ -1176,13 +1997,29 @@ function doPost(e) {
     document.getElementById('addStudentBtn').addEventListener('click', () => openStudentModal(null));
     document.getElementById('closeStudentModal').addEventListener('click', closeStudentModal);
     document.getElementById('cancelStudentBtn').addEventListener('click', closeStudentModal);
-
-    // 검색
     document.getElementById('searchInput').addEventListener('input', render);
 
-    // JSON 백업/복원
+    /* ================= 통합 백업 / 복원 / 구글 시트 동기화 ================= */
+    function buildExportPayload() {
+      return { version: 2, records, haengbal: haengbalList };
+    }
+    function applyImportedPayload(parsed) {
+      if (Array.isArray(parsed)) {
+        records = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.records)) records = parsed.records;
+        if (Array.isArray(parsed.haengbal)) haengbalList = parsed.haengbal;
+      } else {
+        throw new Error('올바른 데이터 형식이 아닙니다.');
+      }
+      saveRecords();
+      saveHaengbal();
+      render();
+      renderHaengbal();
+    }
+
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(buildExportPayload(), null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1190,23 +2027,17 @@ function doPost(e) {
       a.click();
       URL.revokeObjectURL(url);
     });
-
     document.getElementById('importJsonBtn').addEventListener('click', () => {
       document.getElementById('importJsonFile').click();
     });
-
     document.getElementById('importJsonFile').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(String(reader.result || '[]'));
-          if (!Array.isArray(parsed)) throw new Error('배열 형식이 아님');
-          records = parsed;
-          saveRecords();
-          render();
-          alert('백업 파일을 불러왔습니다.');
+          applyImportedPayload(JSON.parse(String(reader.result || '{}')));
+          alert('금쪽이 기록과 행발 백업 파일을 불러왔습니다.');
         } catch {
           alert('올바른 JSON 백업 파일이 아닙니다.');
         }
@@ -1215,7 +2046,7 @@ function doPost(e) {
       e.target.value = '';
     });
 
-    // 설정 모달 & 내장 Code.gs
+    /* ================= 설정 모달 ================= */
     const settingsModal = document.getElementById('settingsModal');
     document.getElementById('gasCodePreview').textContent = GAS_CODE_TEMPLATE;
 
@@ -1226,38 +2057,29 @@ function doPost(e) {
       document.getElementById('copyGasStatus').textContent = '';
       settingsModal.classList.add('open');
     });
-
     document.getElementById('closeSettingsModal').addEventListener('click', () => {
       settingsModal.classList.remove('open');
     });
-
     document.getElementById('copyGasBtn').addEventListener('click', async () => {
       const status = document.getElementById('copyGasStatus');
       try {
         await navigator.clipboard.writeText(GAS_CODE_TEMPLATE);
         status.textContent = 'Code.gs 코드를 클립보드에 복사했습니다!';
       } catch {
-        status.textContent = '자동 복사에 실패했습니다. 아래 코드 박스를 직접 드래그해 복사해 주세요.';
+        status.textContent = '자동 복사에 실패했습니다. 직접 드래그해 복사해 주세요.';
       }
     });
-
     document.getElementById('changePasswordBtn').addEventListener('click', () => {
       const next = document.getElementById('newPasswordInput').value.trim();
-      if (!next) {
-        document.getElementById('pwStatus').textContent = '새 비밀번호를 입력해 주세요.';
-        return;
-      }
+      if (!next) { document.getElementById('pwStatus').textContent = '새 비밀번호를 입력해 주세요.'; return; }
       localStorage.setItem(PW_KEY, next);
       document.getElementById('newPasswordInput').value = '';
       document.getElementById('pwStatus').textContent = '비밀번호가 변경되었습니다.';
     });
-
     document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
-      const url = document.getElementById('sheetUrlInput').value.trim();
-      localStorage.setItem(SHEET_URL_KEY, url);
+      localStorage.setItem(SHEET_URL_KEY, document.getElementById('sheetUrlInput').value.trim());
       document.getElementById('sheetStatus').textContent = '웹 앱 URL을 저장했습니다.';
     });
-
     document.getElementById('pushSheetBtn').addEventListener('click', async () => {
       const url = document.getElementById('sheetUrlInput').value.trim();
       const status = document.getElementById('sheetStatus');
@@ -1268,7 +2090,7 @@ function doPost(e) {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(records)
+          body: JSON.stringify(buildExportPayload())
         });
         const data = await res.json();
         status.textContent = data.status === 'ok' ? '시트 저장(Push) 완료!' : `오류: ${data.message || '실패'}`;
@@ -1276,7 +2098,6 @@ function doPost(e) {
         status.textContent = `저장 실패: ${err.message}`;
       }
     });
-
     document.getElementById('pullSheetBtn').addEventListener('click', async () => {
       const url = document.getElementById('sheetUrlInput').value.trim();
       const status = document.getElementById('sheetStatus');
@@ -1286,11 +2107,8 @@ function doPost(e) {
       try {
         const res = await fetch(url);
         const data = await res.json();
-        if (!Array.isArray(data)) throw new Error('응답이 배열 형식이 아닙니다.');
-        records = data;
-        saveRecords();
-        render();
-        status.textContent = `불러오기(Pull) 완료! (총 ${records.length}건)`;
+        applyImportedPayload(data);
+        status.textContent = `불러오기 완료! (금쪽이 ${records.length}건 · 행발 ${haengbalList.length}건)`;
       } catch (err) {
         status.textContent = `불러오기 실패: ${err.message}`;
       }
