@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>모난돌 프로젝트</title>
+  <!-- 엑셀(.xlsx, .xls) 파일 직접 파싱용 SheetJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -549,16 +551,17 @@
         <!-- 탭 2: 누가기록 -->
         <div class="tab-panel hidden" id="tab-logs">
           <div class="paste-box">
-            <strong>한글(HWP) / 한셀(엑셀) 표 붙여넣기</strong>
-            <p class="helper-text">표에서 내용을 복사(Ctrl+C)해 아래에 붙여넣고 변환 버튼을 누르면 행이 자동으로 추가됩니다. (탭 구분 형식 / CSV 파일 지원)</p>
+            <strong>한글(HWP) / 한셀(엑셀) 붙여넣기 또는 엑셀 파일 업로드</strong>
+            <p class="helper-text">표에서 복사(Ctrl+C)해 붙여넣거나, <strong>엑셀(.xlsx, .xls) / CSV / TXT 파일</strong>을 바로 불러올 수 있습니다. (엑셀은 첫 번째 시트를 기준으로 자동 변환됩니다.)</p>
             <textarea id="pasteLogInput" placeholder="예:
 2026-03-10	수업 중 자리 이탈 및 친구 연필을 뺏음	복도 대화 후 진정"></textarea>
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
               <button type="button" class="btn-primary btn-sm" id="convertPasteBtn">표로 변환해 추가</button>
               <button type="button" class="btn-sm" id="addEmptyLogBtn">+ 빈 행 직접 추가</button>
-              <button type="button" class="btn-sm" id="uploadCsvBtn">CSV 파일 불러오기</button>
-              <input type="file" id="csvFileInput" accept=".csv,.txt" class="hidden" />
+              <button type="button" class="btn-sm" id="uploadExcelBtn">엑셀 / CSV 파일 불러오기</button>
+              <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv,.txt" class="hidden" />
             </div>
+            <div class="status-msg" id="uploadLogStatus"></div>
           </div>
 
           <div class="table-wrap">
@@ -949,6 +952,7 @@ function doPost(e) {
       currentEditId = id;
       switchTab('profile');
       document.getElementById('pasteLogInput').value = '';
+      document.getElementById('uploadLogStatus').textContent = '';
 
       if (id) {
         const rec = records.find(r => r.id === id);
@@ -1015,19 +1019,20 @@ function doPost(e) {
       });
     }
 
+    function normalizeRow(cols) {
+      return [
+        String(cols[0] ?? '').trim(),
+        String(cols[1] ?? '').trim(),
+        cols.slice(2).map(v => String(v ?? '').trim()).filter(Boolean).join(' ')
+      ];
+    }
+
     function parsePastedTextToRows(text) {
       return text
         .split(/\r?\n/)
         .map(line => line.trim())
         .filter(Boolean)
-        .map(line => {
-          const cols = line.includes('\t') ? line.split('\t') : line.split(',');
-          return [
-            (cols[0] || '').trim(),
-            (cols[1] || '').trim(),
-            cols.slice(2).join(' ').trim()
-          ];
-        });
+        .map(line => normalizeRow(line.includes('\t') ? line.split('\t') : line.split(',')));
     }
 
     document.getElementById('convertPasteBtn').addEventListener('click', () => {
@@ -1036,6 +1041,7 @@ function doPost(e) {
       if (!newRows.length) return;
       draftLogs.push(...newRows);
       document.getElementById('pasteLogInput').value = '';
+      document.getElementById('uploadLogStatus').textContent = `${newRows.length}행이 추가되었습니다. (하단 저장 버튼을 눌러야 반영됩니다.)`;
       renderLogsTable();
     });
 
@@ -1044,22 +1050,45 @@ function doPost(e) {
       renderLogsTable();
     });
 
-    document.getElementById('uploadCsvBtn').addEventListener('click', () => {
-      document.getElementById('csvFileInput').click();
+    document.getElementById('uploadExcelBtn').addEventListener('click', () => {
+      document.getElementById('excelFileInput').click();
     });
 
-    document.getElementById('csvFileInput').addEventListener('change', (e) => {
+    document.getElementById('excelFileInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
+      const status = document.getElementById('uploadLogStatus');
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const rows = parsePastedTextToRows(String(reader.result || ''));
-        if (rows.length) {
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      try {
+        let rows = [];
+        if (ext === 'xlsx' || ext === 'xls') {
+          if (typeof XLSX === 'undefined') {
+            throw new Error('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+          }
+          const buffer = await file.arrayBuffer();
+          const workbook = XLSX.read(buffer, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[firstSheetName];
+          const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+          rows = aoa
+            .map(cols => normalizeRow(cols))
+            .filter(r => r.some(cell => cell !== ''));
+        } else {
+          const text = await file.text();
+          rows = parsePastedTextToRows(text);
+        }
+
+        if (rows.length === 0) {
+          status.textContent = '파일에서 불러올 행이 없습니다.';
+        } else {
           draftLogs.push(...rows);
           renderLogsTable();
+          status.textContent = `${file.name}에서 ${rows.length}행을 불러왔습니다. (하단 저장 버튼을 눌러야 반영됩니다.)`;
         }
-      };
-      reader.readAsText(file, 'utf-8');
+      } catch (err) {
+        status.textContent = `파일 불러오기 실패: ${err.message}`;
+      }
       e.target.value = '';
     });
 
